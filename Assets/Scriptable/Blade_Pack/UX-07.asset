@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6fda3e04775cd6a4197b0c2c24c1f5a5, type: 3}
+  m_Name: UX-07
+  m_EditorClassIdentifier: 
+  productName: UX-07
+  productID: UX-07
+  tier: 3
+  spinDirection: 0
+  category: 0
+  marketBuyValue: 60
+  marketSellMin: 100
+  marketSellMax: 125
+  npcBuyAmountMin: 6
+  npcBuyAmountMax: 10
+  possibleParts:
+  - part: {fileID: 11400000, guid: 872e066d526f5e54faae423b16f1f811, type: 2}
+    appearPercentage: 0.3
+  - part: {fileID: 11400000, guid: 5217ed639779d27498ba93a90374658f, type: 2}
+    appearPercentage: 0.2
+  - part: {fileID: 11400000, guid: e55115d9f6ea2d94b96895a99125fc0a, type: 2}
+    appearPercentage: 0.2
+  - part: {fileID: 11400000, guid: 54b6b34b968a715459ba359e644d9f63, type: 2}
+    appearPercentage: 0.5
+  - part: {fileID: 11400000, guid: d2072ca510491754d89885d9688ffa9a, type: 2}
+    appearPercentage: 0.4
+  - part: {fileID: 11400000, guid: ef4e55f72fd574249bd4005421daf374, type: 2}
+    appearPercentage: 0.4
+  - part: {fileID: 11400000, guid: 91d81fe3f018fbc408615684ac354b4d, type: 2}
+    appearPercentage: 0.5
+  - part: {fileID: 11400000, guid: 94189377661718144b4c0f3b3b1b2944, type: 2}
+    appearPercentage: 0.4
+  - part: {fileID: 11400000, guid: 9cd45019ed93201448875198fa7d20ff, type: 2}
+    appearPercentage: 0.4
+  packSprite: {fileID: 0}

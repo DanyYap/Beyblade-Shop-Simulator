@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b4f8c2841c61c614986a714d01376baf, type: 3}
+  m_Name: Shark_R
+  m_EditorClassIdentifier: 
+  partName: Shark Ratchet
+  partID: DS02
+  category: 1
+  hpAmount: 3
+  attackValue: 0
+  defenceValue: 0
+  specialAbility: 0
+  spinDirection: 0
+  durabilityValue: 1
+  ratchetDefenceBonus: 1
+  ratchetAttackBonus: 4
+  ratchetSpeedBonus: 3
+  moveSpeedValue: 0
+  partIcon: {fileID: 0}
+  partPrefab: {fileID: 0}
+  dropWeight: 1

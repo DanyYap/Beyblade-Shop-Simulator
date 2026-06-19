@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6fda3e04775cd6a4197b0c2c24c1f5a5, type: 3}
+  m_Name: BX-01
+  m_EditorClassIdentifier: 
+  productName: BX-01
+  productID: BX-01
+  tier: 0
+  spinDirection: 0
+  category: 0
+  marketBuyValue: 3
+  marketSellMin: 3.01
+  marketSellMax: 5.01
+  npcBuyAmountMin: 2
+  npcBuyAmountMax: 5
+  possibleParts:
+  - part: {fileID: 11400000, guid: 722b33668beb90948a1689b84ad2f7dd, type: 2}
+    appearPercentage: 0.9
+  - part: {fileID: 11400000, guid: fc92146c977d0b54481fb6fb4eda7a91, type: 2}
+    appearPercentage: 0.6
+  - part: {fileID: 11400000, guid: 26dfec684117fdd489cae03ac4db0055, type: 2}
+    appearPercentage: 0.6
+  - part: {fileID: 11400000, guid: 94189377661718144b4c0f3b3b1b2944, type: 2}
+    appearPercentage: 0.2
+  - part: {fileID: 11400000, guid: 9cd45019ed93201448875198fa7d20ff, type: 2}
+    appearPercentage: 0.2
+  - part: {fileID: 11400000, guid: d2072ca510491754d89885d9688ffa9a, type: 2}
+    appearPercentage: 0.2
+  - part: {fileID: 11400000, guid: ef4e55f72fd574249bd4005421daf374, type: 2}
+    appearPercentage: 0.2
+  packSprite: {fileID: 0}
