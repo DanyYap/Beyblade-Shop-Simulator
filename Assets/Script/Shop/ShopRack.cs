@@ -1,6 +1,3 @@
-// ShopRack.cs  — updated version
-// Adds: self-registration, NPC standing spot, NPCTakeItem(), HasStock()
-
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -20,14 +17,16 @@ namespace BeybladeShop
         [SerializeField] private RackSize _rackSize = RackSize.Small;
 
         [Header("NPC Standing Spot")]
-        [SerializeField] private Transform _npcStandingSpot; // Empty GO placed in front of rack
+        [SerializeField] private Transform _npcStandingSpot;
 
-        [Header("Slots (assigned in Inspector)")]
+        [Header("Legacy Slots")]
         [SerializeField] private List<RackSlot> _slots = new();
+        [SerializeField] private List<RackDisplaySlot> _displaySlots = new();
 
-        // ?? Stock tracking (mirrors PlayerInventory for display purposes) ??????
-        // Each slot knows which product it holds
-        [SerializeField] private List<RackSlotProduct> _stockedProducts = new();
+        [Header("Shelf Layers")]
+        [SerializeField] private List<RackStockSlot> _stockSlots = new();
+
+        public IReadOnlyList<RackStockSlot> StockSlots => _stockSlots;
 
         public int MaxSlots => _rackSize switch
         {
@@ -47,71 +46,136 @@ namespace BeybladeShop
             _ => 20f
         };
 
-        // ?? Lifecycle ??????????????????????????????????????????????????????????
+        private void Awake()
+        {
+            AutoWireShelfLayers();
+        }
 
-        private void OnEnable() => ShopRackRegistry.Instance?.Register(this);
-        private void OnDisable() => ShopRackRegistry.Instance?.Unregister(this);
+        private void OnEnable()
+        {
+            ShopRackRegistry.Instance?.Register(this);
+        }
 
-        // ?? NPC Interface ??????????????????????????????????????????????????????
+        private void OnDisable()
+        {
+            ShopRackRegistry.Instance?.Unregister(this);
+        }
 
-        /// <summary>Returns the world position the NPC should stand at to browse this rack.</summary>
+        public void NotifyStockChanged()
+        {
+            _stockSlots.RemoveAll(slot => slot == null);
+        }
+
         public Vector3 GetStandingPosition()
         {
             return _npcStandingSpot != null
                 ? _npcStandingSpot.position
-                : transform.position + transform.forward * 1.2f; // fallback
+                : transform.position + transform.forward * 1.2f;
         }
 
-        /// <summary>True if this rack has anything in stock for an NPC to buy.</summary>
-        public bool HasStock() => _stockedProducts.Count > 0;
+        public bool HasStock()
+        {
+            AutoWireShelfLayers();
+            foreach (RackStockSlot slot in _stockSlots)
+            {
+                if (slot != null && slot.HasStock)
+                {
+                    return true;
+                }
+            }
 
-        /// <summary>
-        /// NPC picks a random product from this rack and adds it to their cart.
-        /// Removes it from the rack's display and from PlayerInventory.
-        /// </summary>
+            return false;
+        }
+
         public void NPCTakeItem(CustomerCart cart)
         {
-            if (_stockedProducts.Count == 0) return;
+            AutoWireShelfLayers();
 
-            int idx = Random.Range(0, _stockedProducts.Count);
-            RackSlotProduct product = _stockedProducts[idx];
+            List<RackStockSlot> availableSlots = new();
+            foreach (RackStockSlot slot in _stockSlots)
+            {
+                if (slot != null && slot.HasStock)
+                {
+                    availableSlots.Add(slot);
+                }
+            }
 
-            int qty = product.GetRandomBuyQty();
+            if (availableSlots.Count == 0)
+            {
+                return;
+            }
 
-            // Remove from PlayerInventory
-            bool removed = product.TryRemoveFromInventory(qty);
-            if (!removed) { _stockedProducts.RemoveAt(idx); return; }
-
-            // Add to NPC cart
-            cart.AddItem(product.DisplayName, product.SellPrice, qty);
-
-            // Remove from rack display if inventory now empty
-            if (product.GetInventoryCount() <= 0)
-                _stockedProducts.RemoveAt(idx);
-
-            Debug.Log($"[ShopRack] NPC took {qty}x {product.DisplayName} at ${product.SellPrice}");
+            RackStockSlot selectedSlot = availableSlots[Random.Range(0, availableSlots.Count)];
+            selectedSlot.TryTakeForCustomer(cart);
         }
-
-        // ?? Player stocking ????????????????????????????????????????????????????
 
         public void StockPack(BeybladePackData pack)
         {
-            _stockedProducts.Add(new RackSlotProduct(pack));
+            PlayerInventory.Instance?.AddPackStock(pack, 1);
         }
 
         public void StockStadium(StadiumData stadium)
         {
-            _stockedProducts.Add(new RackSlotProduct(stadium));
+            PlayerInventory.Instance?.AddStadiumStock(stadium, 1);
         }
 
         public void StockLauncher(LauncherData launcher)
         {
-            _stockedProducts.Add(new RackSlotProduct(launcher));
+            PlayerInventory.Instance?.AddLauncherStock(launcher, 1);
+        }
+
+        private void AutoWireShelfLayers()
+        {
+            _stockSlots.RemoveAll(slot => slot == null);
+
+            RackStockSlot[] existingSlots = GetComponentsInChildren<RackStockSlot>(true);
+            foreach (RackStockSlot slot in existingSlots)
+            {
+                RegisterStockSlot(slot);
+            }
+
+            foreach (Transform child in transform)
+            {
+                if (!LooksLikeShelfLayer(child))
+                {
+                    continue;
+                }
+
+                RackStockSlot stockSlot = child.GetComponent<RackStockSlot>();
+                if (stockSlot == null)
+                {
+                    stockSlot = child.gameObject.AddComponent<RackStockSlot>();
+                }
+
+                RegisterStockSlot(stockSlot);
+            }
+        }
+
+        private void RegisterStockSlot(RackStockSlot stockSlot)
+        {
+            if (stockSlot == null)
+            {
+                return;
+            }
+
+            stockSlot.Configure(this);
+            if (!_stockSlots.Contains(stockSlot))
+            {
+                _stockSlots.Add(stockSlot);
+            }
+        }
+
+        private static bool LooksLikeShelfLayer(Transform candidate)
+        {
+            if (candidate == null)
+            {
+                return false;
+            }
+
+            string lowerName = candidate.name.ToLowerInvariant();
+            return lowerName == "rack" || lowerName.StartsWith("rack ");
         }
     }
-
-    // ?? Product wrapper ???????????????????????????????????????????????????????
-    // Wraps any product type so ShopRack doesn't need to know the difference.
 
     [System.Serializable]
     public class RackSlotProduct
