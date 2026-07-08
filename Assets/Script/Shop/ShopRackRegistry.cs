@@ -12,10 +12,25 @@ namespace BeybladeShop
 
         private List<ShopRack> _racks = new();
 
+        public bool HasAvailableStock
+        {
+            get
+            {
+                RefreshRacksIfNeeded();
+                _racks.RemoveAll(rack => rack == null);
+                return _racks.Exists(rack => rack.HasStock());
+            }
+        }
+
         private void Awake()
         {
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
+        }
+
+        private void Start()
+        {
+            RefreshRacksIfNeeded();
         }
 
         public void Register(ShopRack rack)
@@ -32,11 +47,26 @@ namespace BeybladeShop
         /// <summary>Returns a random rack that currently has at least one item on it.</summary>
         public ShopRack GetRandomAvailableRack()
         {
-            var available = _racks.FindAll(r => r.HasStock());
+            RefreshRacksIfNeeded();
+            _racks.RemoveAll(rack => rack == null);
+            var available = _racks.FindAll(rack => rack.HasStock());
             if (available.Count == 0) return null;
             return available[Random.Range(0, available.Count)];
         }
 
         public List<ShopRack> GetAllRacks() => _racks;
+
+        private void RefreshRacksIfNeeded()
+        {
+            if (_racks.Count > 0)
+            {
+                return;
+            }
+
+            foreach (ShopRack rack in FindObjectsByType<ShopRack>(FindObjectsSortMode.None))
+            {
+                Register(rack);
+            }
+        }
     }
 }

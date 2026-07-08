@@ -8,6 +8,8 @@ namespace BeybladeShop
     {
         [SerializeField] private ShopRack _rack;
         [SerializeField] private GameObject _highlightObject;
+        [SerializeField] private InteractionHighlight _interactionHighlight;
+        [SerializeField] private bool _highlightOnBoxTrigger;
         [SerializeField] private RackPlacementAnimator _animator;
         [SerializeField] private List<RackDisplaySlot> _displaySlots = new();
 
@@ -60,32 +62,22 @@ namespace BeybladeShop
 
         public bool TryPlaceOneUnit(ProductBox box)
         {
-            if (_rack == null)
+            if (!CanPlaceOneUnit(box, out string failureReason))
             {
-                Debug.LogWarning("[RackStockSlot] No rack assigned.");
-                return false;
-            }
-
-            if (box == null || box.IsEmpty || !box.HasValidProduct)
-            {
-                Debug.Log("[RackStockSlot] Box is empty or has no product assigned.");
-                return false;
-            }
-
-            if (!CanAcceptProduct(box.ProductKey))
-            {
-                Debug.Log("[RackStockSlot] This shelf layer already stocks a different product.");
+                Debug.Log(failureReason);
                 return false;
             }
 
             RackDisplaySlot freeSlot = GetNextFreeDisplaySlot();
             if (freeSlot == null)
             {
-                Debug.Log("[RackStockSlot] This shelf layer is full.");
                 return false;
             }
 
-            if (!box.TryTakeOneUnit())
+            if (!box.TryTakeOneUnit(out GameObject movingModel,
+                    out Vector3 startPosition,
+                    out Quaternion startRotation,
+                    out Vector3 startScale))
             {
                 return false;
             }
@@ -93,7 +85,42 @@ namespace BeybladeShop
             LockToProduct(box);
             freeSlot.Reserve();
             _rack.NotifyStockChanged();
-            _animator.PlaceOneUnit(box, freeSlot, _rack.NotifyStockChanged);
+            _animator.PlaceExistingUnit(movingModel, freeSlot, startPosition, startRotation, startScale, _rack.NotifyStockChanged);
+            return true;
+        }
+
+        public bool CanPlaceOneUnit(ProductBox box)
+        {
+            return CanPlaceOneUnit(box, out _);
+        }
+
+        public bool CanPlaceOneUnit(ProductBox box, out string failureReason)
+        {
+            if (_rack == null)
+            {
+                failureReason = "[RackStockSlot] No rack assigned.";
+                return false;
+            }
+
+            if (box == null || box.IsEmpty || !box.HasValidProduct)
+            {
+                failureReason = "[RackStockSlot] Box is empty or has no product assigned.";
+                return false;
+            }
+
+            if (!CanAcceptProduct(box.ProductKey))
+            {
+                failureReason = "[RackStockSlot] This shelf layer already stocks a different product.";
+                return false;
+            }
+
+            if (GetNextFreeDisplaySlot() == null)
+            {
+                failureReason = "[RackStockSlot] This shelf layer is full.";
+                return false;
+            }
+
+            failureReason = string.Empty;
             return true;
         }
 
@@ -152,18 +179,29 @@ namespace BeybladeShop
 
         public void SetHighlight(bool on)
         {
-            if (!IsHighlightObjectSafe())
+            SetHighlight(on, true);
+        }
+
+        public void SetHighlight(bool on, bool canInteract)
+        {
+            InteractionHighlight highlight = GetOrCreateInteractionHighlight();
+            if (highlight == null)
             {
                 return;
             }
 
-            _highlightObject.SetActive(on);
+            highlight.SetHighlighted(on, canInteract);
         }
 
         private void ValidateHighlightObject()
         {
             if (_highlightObject == null || IsHighlightObjectSafe())
             {
+                if (_highlightObject != null)
+                {
+                    GetOrCreateInteractionHighlight()?.UseHighlightObject(_highlightObject);
+                }
+
                 return;
             }
 
@@ -179,14 +217,35 @@ namespace BeybladeShop
             return _highlightObject != null && !transform.IsChildOf(_highlightObject.transform);
         }
 
+        private InteractionHighlight GetOrCreateInteractionHighlight()
+        {
+            if (_interactionHighlight != null)
+            {
+                return _interactionHighlight;
+            }
+
+            _interactionHighlight = GetComponent<InteractionHighlight>();
+            if (_interactionHighlight == null)
+            {
+                _interactionHighlight = gameObject.AddComponent<InteractionHighlight>();
+            }
+
+            if (IsHighlightObjectSafe())
+            {
+                _interactionHighlight.UseHighlightObject(_highlightObject);
+            }
+
+            return _interactionHighlight;
+        }
+
         private void OnTriggerEnter(Collider other)
         {
-            if (other.GetComponentInParent<ProductBox>() != null) SetHighlight(true);
+            if (_highlightOnBoxTrigger && other.GetComponentInParent<ProductBox>() != null) SetHighlight(true);
         }
 
         private void OnTriggerExit(Collider other)
         {
-            if (other.GetComponentInParent<ProductBox>() != null) SetHighlight(false);
+            if (_highlightOnBoxTrigger && other.GetComponentInParent<ProductBox>() != null) SetHighlight(false);
         }
 
         private void AutoCollectDisplaySlots()

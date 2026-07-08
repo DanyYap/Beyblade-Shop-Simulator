@@ -86,7 +86,7 @@ Animator:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1762697897448576348}
   m_Enabled: 1
-  m_Avatar: {fileID: 0}
+  m_Avatar: {fileID: 9000000, guid: d607f542a891df146a6364ae63da31e5, type: 3}
   m_Controller: {fileID: 9100000, guid: 751b9015d31ea604991604f46195939a, type: 2}
   m_CullingMode: 0
   m_UpdateMode: 0
@@ -149,11 +149,18 @@ MonoBehaviour:
   _entryPoint: {fileID: 0}
   _exitPoint: {fileID: 0}
   _counterPoint: {fileID: 0}
-  _browseDecideTime: 2
+  _shoppingPoints: []
+  _minimumThinkingTime: 1.5
+  _maximumThinkingTime: 4.5
+  _minimumWanderStops: 1
+  _maximumWanderStops: 3
   _pickupDuration: 1.5
   _maxShelfVisits: 3
   _arrivalThreshold: 0.4
+  _maxCheckoutWaitTime: 45
   _cashierScanner: {fileID: 0}
+  _animator: {fileID: 4234194918230855770}
+  _walkingSpeedThreshold: 0.05
 --- !u!114 &3293696115806548657
 MonoBehaviour:
   m_ObjectHideFlags: 0

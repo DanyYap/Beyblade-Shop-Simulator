@@ -10,6 +10,8 @@ namespace BeybladeShop
     public class Dustbin : MonoBehaviour
     {
         [SerializeField] private GameObject _highlightObject;
+        [SerializeField] private InteractionHighlight _interactionHighlight;
+        [SerializeField] private bool _highlightOnBoxTrigger;
 
         private void Awake()
         {
@@ -35,18 +37,29 @@ namespace BeybladeShop
 
         public void SetHighlight(bool on)
         {
-            if (!IsHighlightObjectSafe())
+            SetHighlight(on, true);
+        }
+
+        public void SetHighlight(bool on, bool canInteract)
+        {
+            InteractionHighlight highlight = GetOrCreateInteractionHighlight();
+            if (highlight == null)
             {
                 return;
             }
 
-            _highlightObject.SetActive(on);
+            highlight.SetHighlighted(on, canInteract);
         }
 
         private void ValidateHighlightObject()
         {
             if (_highlightObject == null || IsHighlightObjectSafe())
             {
+                if (_highlightObject != null)
+                {
+                    GetOrCreateInteractionHighlight()?.UseHighlightObject(_highlightObject);
+                }
+
                 return;
             }
 
@@ -62,14 +75,35 @@ namespace BeybladeShop
             return _highlightObject != null && !transform.IsChildOf(_highlightObject.transform);
         }
 
+        private InteractionHighlight GetOrCreateInteractionHighlight()
+        {
+            if (_interactionHighlight != null)
+            {
+                return _interactionHighlight;
+            }
+
+            _interactionHighlight = GetComponent<InteractionHighlight>();
+            if (_interactionHighlight == null)
+            {
+                _interactionHighlight = gameObject.AddComponent<InteractionHighlight>();
+            }
+
+            if (IsHighlightObjectSafe())
+            {
+                _interactionHighlight.UseHighlightObject(_highlightObject);
+            }
+
+            return _interactionHighlight;
+        }
+
         private void OnTriggerEnter(Collider other)
         {
-            if (other.TryGetComponent<ProductBox>(out _)) SetHighlight(true);
+            if (_highlightOnBoxTrigger && other.TryGetComponent<ProductBox>(out _)) SetHighlight(true);
         }
 
         private void OnTriggerExit(Collider other)
         {
-            if (other.TryGetComponent<ProductBox>(out _)) SetHighlight(false);
+            if (_highlightOnBoxTrigger && other.TryGetComponent<ProductBox>(out _)) SetHighlight(false);
         }
     }
 }

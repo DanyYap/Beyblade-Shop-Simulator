@@ -34,8 +34,26 @@ namespace BeybladeShop
                 return;
             }
 
-            sourceBox.CaptureDisplaySourcePose(out Vector3 startPosition, out Quaternion startRotation, out Vector3 startScale);
-            GameObject model = sourceBox.CreateDisplayModelInstance();
+            if (!sourceBox.TryTakeOneUnit(out GameObject model,
+                    out Vector3 startPosition,
+                    out Quaternion startRotation,
+                    out Vector3 startScale))
+            {
+                return;
+            }
+
+            StartCoroutine(AnimateRoutine(model, targetSlot, startPosition, startRotation, startScale, onComplete));
+        }
+
+        public void PlaceExistingUnit(GameObject model, RackDisplaySlot targetSlot,
+                                      Vector3 startPosition, Quaternion startRotation, Vector3 startScale,
+                                      System.Action onComplete = null)
+        {
+            if (model == null || targetSlot == null)
+            {
+                return;
+            }
+
             StartCoroutine(AnimateRoutine(model, targetSlot, startPosition, startRotation, startScale, onComplete));
         }
 
@@ -65,7 +83,9 @@ namespace BeybladeShop
                 yield return null;
             }
 
-            model.transform.SetParent(targetSlot.transform, true);
+            // Keep the display in world space. Rack models use non-uniform scale,
+            // which can shear or resize a rotated child even after scale compensation.
+            model.transform.SetParent(null, true);
             model.transform.SetPositionAndRotation(finalPos, finalRot);
             SetWorldScale(model.transform, targetScale);
 

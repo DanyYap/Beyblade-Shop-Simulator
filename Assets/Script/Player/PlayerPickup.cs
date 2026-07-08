@@ -10,6 +10,11 @@ namespace BeybladeShop
         [SerializeField] private Transform _holdPoint;
         [SerializeField] private KeyCode _interactKey = KeyCode.E;
         [SerializeField] private KeyCode _dropKey = KeyCode.G;
+        [SerializeField] private bool _alignHeldBoxWithView = true;
+
+        [Header("Feedback")]
+        [SerializeField] private CrosshairFeedback _crosshairFeedback;
+        [SerializeField] private bool _highlightLookTargets = true;
 
         [Header("Layers")]
         [SerializeField] private LayerMask _pickupLayer;
@@ -17,8 +22,11 @@ namespace BeybladeShop
         [SerializeField] private LayerMask _dustbinLayer;
 
         private ProductBox _heldBox;
+        private ProductBox _focusedProductBox;
         private RackStockSlot _focusedRackSlot;
         private Dustbin _focusedDustbin;
+        private Vector3 _holdLocalOffset;
+        private Quaternion _holdLocalRotation = Quaternion.identity;
 
         public bool IsHoldingBox => _heldBox != null;
         public string HeldBoxName => _heldBox != null ? _heldBox.DisplayName : string.Empty;
@@ -39,6 +47,17 @@ namespace BeybladeShop
             if (_pickupLayer.value == 0) _pickupLayer = LayerMask.GetMask("Product");
             if (_rackLayer.value == 0) _rackLayer = LayerMask.GetMask("Rack");
             if (_dustbinLayer.value == 0) _dustbinLayer = LayerMask.GetMask("Dustbin");
+
+            if (_crosshairFeedback == null)
+            {
+                _crosshairFeedback = CrosshairFeedback.FindOrCreateInScene();
+            }
+
+            if (_holdPoint != null)
+            {
+                _holdLocalOffset = transform.InverseTransformPoint(_holdPoint.position);
+                _holdLocalRotation = Quaternion.Inverse(transform.rotation) * _holdPoint.rotation;
+            }
         }
 
         private void Update()
@@ -56,6 +75,12 @@ namespace BeybladeShop
             }
         }
 
+        private void OnDisable()
+        {
+            ClearFocusedTargets();
+            _crosshairFeedback?.SetState(CrosshairFeedbackState.Normal);
+        }
+
         private void LateUpdate()
         {
             if (_heldBox == null || _holdPoint == null)
@@ -63,7 +88,7 @@ namespace BeybladeShop
                 return;
             }
 
-            _heldBox.transform.SetPositionAndRotation(_holdPoint.position, _holdPoint.rotation);
+            UpdateHeldBoxPose();
         }
 
         private void HandleInteract()
@@ -112,8 +137,9 @@ namespace BeybladeShop
             }
 
             _heldBox = target;
-            _heldBox.transform.SetParent(_holdPoint, true);
-            _heldBox.transform.SetPositionAndRotation(_holdPoint.position, _holdPoint.rotation);
+            SetFocusedProductBox(null);
+            _heldBox.transform.SetParent(null, true);
+            UpdateHeldBoxPose();
 
             if (_heldBox.TryGetComponent(out Rigidbody rigidbody))
             {
@@ -144,28 +170,119 @@ namespace BeybladeShop
 
         private void UpdateFocusedTargets()
         {
+            ProductBox newProductBox = null;
             RackStockSlot newRackSlot = null;
             Dustbin newDustbin = null;
+            bool targetCanInteract = false;
+            bool hasBlockedTarget = false;
 
-            if (_heldBox != null)
+            if (_heldBox == null)
             {
-                TryRaycastRackSlot(out newRackSlot);
-                TryRaycastDustbin(out newDustbin);
+                targetCanInteract = TryRaycastProductBox(out newProductBox);
+            }
+            else if (TryRaycastRackSlot(out newRackSlot))
+            {
+                targetCanInteract = newRackSlot.CanPlaceOneUnit(_heldBox);
+                hasBlockedTarget = !targetCanInteract;
+            }
+            else if (TryRaycastDustbin(out newDustbin))
+            {
+                targetCanInteract = _heldBox.IsEmpty;
+                hasBlockedTarget = !targetCanInteract;
             }
 
-            if (newRackSlot != _focusedRackSlot)
+            SetFocusedProductBox(newProductBox);
+            SetFocusedRackSlot(newRackSlot, targetCanInteract);
+            SetFocusedDustbin(newDustbin, targetCanInteract);
+
+            CrosshairFeedbackState crosshairState = CrosshairFeedbackState.Normal;
+            if (targetCanInteract)
+            {
+                crosshairState = CrosshairFeedbackState.Interactable;
+            }
+            else if (hasBlockedTarget)
+            {
+                crosshairState = CrosshairFeedbackState.Blocked;
+            }
+
+            _crosshairFeedback?.SetState(crosshairState);
+        }
+
+        private void SetFocusedProductBox(ProductBox newProductBox)
+        {
+            if (newProductBox == _focusedProductBox)
+            {
+                return;
+            }
+
+            if (_highlightLookTargets)
+            {
+                _focusedProductBox?.SetHighlight(false);
+            }
+
+            _focusedProductBox = newProductBox;
+
+            if (_highlightLookTargets)
+            {
+                _focusedProductBox?.SetHighlight(true);
+            }
+        }
+
+        private void SetFocusedRackSlot(RackStockSlot newRackSlot, bool canInteract)
+        {
+            if (newRackSlot == _focusedRackSlot)
+            {
+                if (_highlightLookTargets)
+                {
+                    _focusedRackSlot?.SetHighlight(true, canInteract);
+                }
+
+                return;
+            }
+
+            if (_highlightLookTargets)
             {
                 _focusedRackSlot?.SetHighlight(false);
-                _focusedRackSlot = newRackSlot;
-                _focusedRackSlot?.SetHighlight(true);
             }
 
-            if (newDustbin != _focusedDustbin)
+            _focusedRackSlot = newRackSlot;
+
+            if (_highlightLookTargets)
+            {
+                _focusedRackSlot?.SetHighlight(true, canInteract);
+            }
+        }
+
+        private void SetFocusedDustbin(Dustbin newDustbin, bool canInteract)
+        {
+            if (newDustbin == _focusedDustbin)
+            {
+                if (_highlightLookTargets)
+                {
+                    _focusedDustbin?.SetHighlight(true, canInteract);
+                }
+
+                return;
+            }
+
+            if (_highlightLookTargets)
             {
                 _focusedDustbin?.SetHighlight(false);
-                _focusedDustbin = newDustbin;
-                _focusedDustbin?.SetHighlight(true);
             }
+
+            _focusedDustbin = newDustbin;
+
+            if (_highlightLookTargets)
+            {
+                _focusedDustbin?.SetHighlight(true, canInteract);
+            }
+        }
+
+        private void ClearFocusedTargets()
+        {
+            SetFocusedProductBox(null);
+            SetFocusedRackSlot(null, false);
+            SetFocusedDustbin(null, false);
         }
 
         private bool TryRaycastProductBox(out ProductBox box)
@@ -255,6 +372,34 @@ namespace BeybladeShop
 
             ray = cameraToUse.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
             return true;
+        }
+
+        private void UpdateHeldBoxPose()
+        {
+            if (_heldBox == null || _holdPoint == null)
+            {
+                return;
+            }
+
+            if (!_alignHeldBoxWithView || _lookCamera == null)
+            {
+                _heldBox.transform.SetPositionAndRotation(_holdPoint.position, _holdPoint.rotation);
+                return;
+            }
+
+            Vector3 forward = _lookCamera.transform.forward;
+            forward.y = 0f;
+            if (forward.sqrMagnitude < 0.001f)
+            {
+                forward = transform.forward;
+                forward.y = 0f;
+            }
+
+            Quaternion viewYaw = Quaternion.LookRotation(forward.normalized, Vector3.up);
+            Vector3 scaledOffset = Vector3.Scale(_holdLocalOffset, transform.lossyScale);
+            Vector3 position = transform.position + viewYaw * scaledOffset;
+            Quaternion rotation = viewYaw * _holdLocalRotation;
+            _heldBox.transform.SetPositionAndRotation(position, rotation);
         }
 
         private void OnDrawGizmosSelected()
